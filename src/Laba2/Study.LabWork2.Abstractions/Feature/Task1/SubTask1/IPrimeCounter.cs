@@ -2,22 +2,84 @@ using Study.LabWork2.Abstractions.Feature.Task1.SubTask1.DtoModels;
 
 namespace Study.LabWork2.Abstractions.Feature.Task1.SubTask1;
 
-/// <summary>
-/// Общий интерфейс для всех версий счетчика простых чисел
-/// </summary>
 public interface IPrimeCounter
 {
-    /// <summary>
-    /// Запускает подсчет простых чисел в заданном диапазоне
-    /// </summary>
-    /// <param name="start">Начало диапазона (включительно)</param>
-    /// <param name="end">Конец диапазона (включительно)</param>
-    /// <param name="threadCount">Количество потоков для подсчета</param>
-    /// <returns>Результат подсчета</returns>
     PrimeCountResultDto CountPrimes(int start, int end, int threadCount);
 
-    /// <summary>
-    /// Возвращает название версии счетчика
-    /// </summary>
     string GetVersionName();
+}
+
+public static class PrimeCounterHelper
+{
+    private static readonly object ConsoleLock = new();
+
+    public static bool IsPrime(int number)
+    {
+        if (number < 2)
+        {
+            return false;
+        }
+
+        if (number == 2)
+        {
+            return true;
+        }
+
+        if (number % 2 == 0)
+        {
+            return false;
+        }
+
+        for (int divisor = 3; divisor * divisor <= number; divisor += 2)
+        {
+            if (number % divisor == 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public static List<(int Start, int End)> SplitRange(int start, int end, int threadCount)
+    {
+        int count = end - start + 1;
+        int baseSize = count / threadCount;
+        int remainder = count % threadCount;
+
+        var ranges = new List<(int Start, int End)>();
+        int currentStart = start;
+
+        for (int i = 0; i < threadCount; i++)
+        {
+            int size = baseSize;
+
+            if (i < remainder)
+            {
+                size++;
+            }
+
+            int currentEnd = currentStart + size - 1;
+            ranges.Add((currentStart, currentEnd));
+            currentStart = currentEnd + 1;
+        }
+
+        return ranges;
+    }
+
+    public static void PrintCheckingNumber(int threadNumber, int number)
+    {
+        lock (ConsoleLock)
+        {
+            Console.WriteLine($"Поток {threadNumber}: проверяется число {number}");
+        }
+    }
+
+    public static void PrintPrimeNumber(int threadNumber, int number)
+    {
+        lock (ConsoleLock)
+        {
+            Console.WriteLine($"Поток {threadNumber}: найдено простое число {number}");
+        }
+    }
 }
